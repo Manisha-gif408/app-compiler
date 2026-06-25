@@ -4,7 +4,7 @@ const cors = require('cors');
 const path = require('path');
 
 console.log('Starting server...');
-console.log('Key exists:', !!process.env.OPENROUTER_API_KEY);
+console.log('Key exists:', !!process.env.GITHUB_TOKEN);
 
 const { runPipeline } = require('./pipeline');
 
@@ -14,7 +14,10 @@ app.use(express.json());
 app.use(express.static(path.join(__dirname, '../public')));
 
 app.get('/health', (req, res) => {
-  res.json({ status: 'running' });
+  res.json({ 
+    status: 'running',
+    keyExists: !!process.env.GITHUB_TOKEN
+  });
 });
 
 app.post('/generate', async (req, res) => {
@@ -31,7 +34,7 @@ app.post('/generate', async (req, res) => {
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
-  console.log('✅ Server running at http://localhost:' + PORT);
+  console.log('Server running at http://localhost:' + PORT);
 });
 
 process.on('uncaughtException', (err) => {
