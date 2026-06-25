@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>App Compiler</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: #0f0f1a;
+      color: #ffffff;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .header {
+      text-align: center;
+      padding: 40px 0 30px;
+    }
+
+    .header h1 {
+      font-size: 2.5rem;
+      color: #7c3aed;
+    }
+
+    .header p {
+      color: #888;
+      margin-top: 8px;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .input-section {
+      background: #1a1a2e;
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+
+    textarea {
+      width: 100%;
+      height: 120px;
+      background: #0f0f1a;
+      border: 1px solid #7c3aed;
+      border-radius: 8px;
+      color: #fff;
+      padding: 12px;
+      font-size: 1rem;
+      resize: none;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: #a855f7;
+    }
+
+    button {
+      margin-top: 12px;
+      width: 100%;
+      padding: 14px;
+      background: #7c3aed;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+
+    button:hover { background: #6d28d9; }
+    button:disabled { background: #444; cursor: not-allowed; }
+
+    .stages {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    .stage {
+      flex: 1;
+      min-width: 150px;
+      background: #1a1a2e;
+      border-radius: 8px;
+      padding: 14px;
+      text-align: center;
+      border: 1px solid #333;
+    }
+
+    .stage.active { border-color: #f59e0b; }
+    .stage.done { border-color: #10b981; }
+    .stage.error { border-color: #ef4444; }
+
+    .stage-number {
+      font-size: 1.5rem;
+      font-weight: bold;
+      color: #7c3aed;
+    }
+
+    .stage-name {
+      font-size: 0.8rem;
+      color: #888;
+      margin-top: 4px;
+    }
+
+    .stage-status {
+      font-size: 0.75rem;
+      margin-top: 6px;
+    }
+
+    .output-section {
+      background: #1a1a2e;
+      border-radius: 12px;
+      padding: 24px;
+      display: none;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .tab {
+      padding: 8px 16px;
+      background: #0f0f1a;
+      border: 1px solid #333;
+      border-radius: 6px;
+      cursor: pointer;
+      color: #888;
+      font-size: 0.85rem;
+    }
+
+    .tab.active {
+      background: #7c3aed;
+      color: white;
+      border-color: #7c3aed;
+    }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    pre {
+      background: #0f0f1a;
+      border-radius: 8px;
+      padding: 16px;
+      overflow-x: auto;
+      font-size: 0.8rem;
+      color: #a0e0a0;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+
+    .metrics {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .metric {
+      background: #0f0f1a;
+      border-radius: 8px;
+      padding: 12px 16px;
+      flex: 1;
+      min-width: 120px;
+      text-align: center;
+    }
+
+    .metric-value {
+      font-size: 1.4rem;
+      font-weight: bold;
+      color: #7c3aed;
+    }
+
+    .metric-label {
+      font-size: 0.75rem;
+      color: #888;
+      margin-top: 4px;
+    }
+
+    .error-box {
+      background: #2d1515;
+      border: 1px solid #ef4444;
+      border-radius: 8px;
+      padding: 16px;
+      color: #ef4444;
+      display: none;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 20px;
+      color: #888;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <h1>🤖 App Compiler</h1>
+    <p>Natural Language → Complete App Schema</p>
+  </div>
+
+  <div class="input-section">
+    <textarea id="prompt" placeholder="Describe your app... Example: Build a CRM with login, contacts, dashboard, role-based access for admin and users, and premium plan with payments."></textarea>
+    <button id="generateBtn" onclick="generate()">⚡ Generate App Schema</button>
+  </div>
+
+  <div class="stages">
+    <div class="stage" id="stage1">
+      <div class="stage-number">1</div>
+      <div class="stage-name">Intent Extraction</div>
+      <div class="stage-status" id="s1status">Waiting...</div>
+    </div>
+    <div class="stage" id="stage2">
+      <div class="stage-number">2</div>
+      <div class="stage-name">System Design</div>
+      <div class="stage-status" id="s2status">Waiting...</div>
+    </div>
+    <div class="stage" id="stage3">
+      <div class="stage-number">3</div>
+      <div class="stage-name">Schema Generation</div>
+      <div class="stage-status" id="s3status">Waiting...</div>
+    </div>
+    <div class="stage" id="stage4">
+      <div class="stage-number">4</div>
+      <div class="stage-name">Validation & Repair</div>
+      <div class="stage-status" id="s4status">Waiting...</div>
+    </div>
+  </div>
+
+  <div class="loading" id="loading">
+    ⏳ Pipeline running... this takes 20-40 seconds...
+  </div>
+
+  <div class="error-box" id="errorBox"></div>
+
+  <div class="output-section" id="outputSection">
+    <div class="metrics">
+      <div class="metric">
+        <div class="metric-value" id="latencyVal">-</div>
+        <div class="metric-label">Latency (ms)</div>
+      </div>
+      <div class="metric">
+        <div class="metric-value" id="repairedVal">-</div>
+        <div class="metric-label">Auto Repaired</div>
+      </div>
+      <div class="metric">
+        <div class="metric-value" id="errorsVal">-</div>
+        <div class="metric-label">Errors Found</div>
+      </div>
+      <div class="metric">
+        <div class="metric-value" id="warningsVal">-</div>
+        <div class="metric-label">Warnings</div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <div class="tab active" onclick="showTab('intent')">Intent</div>
+      <div class="tab" onclick="showTab('design')">System Design</div>
+      <div class="tab" onclick="showTab('database')">Database</div>
+      <div class="tab" onclick="showTab('api')">API</div>
+      <div class="tab" onclick="showTab('ui')">UI</div>
+      <div class="tab" onclick="showTab('auth')">Auth</div>
+      <div class="tab" onclick="showTab('full')">Full JSON</div>
+    </div>
+
+    <div class="tab-content active" id="tab-intent">
+      <pre id="out-intent"></pre>
+    </div>
+    <div class="tab-content" id="tab-design">
+      <pre id="out-design"></pre>
+    </div>
+    <div class="tab-content" id="tab-database">
+      <pre id="out-database"></pre>
+    </div>
+    <div class="tab-content" id="tab-api">
+      <pre id="out-api"></pre>
+    </div>
+    <div class="tab-content" id="tab-ui">
+      <pre id="out-ui"></pre>
+    </div>
+    <div class="tab-content" id="tab-auth">
+      <pre id="out-auth"></pre>
+    </div>
+    <div class="tab-content" id="tab-full">
+      <pre id="out-full"></pre>
+    </div>
+  </div>
+</div>
+
+<script>
+  function showTab(name) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    event.target.classList.add('active');
+    document.getElementById('tab-' + name).classList.add('active');
+  }
+
+  function setStage(num, status) {
+    const el = document.getElementById('stage' + num);
+    const statusEl = document.getElementById('s' + num + 'status');
+    el.className = 'stage ' + status;
+    if (status === 'active') statusEl.textContent = '⏳ Running...';
+    if (status === 'done') statusEl.textContent = '✅ Done';
+    if (status === 'error') statusEl.textContent = '❌ Error';
+  }
+
+  function resetStages() {
+    for (let i = 1; i <= 4; i++) {
+      document.getElementById('stage' + i).className = 'stage';
+      document.getElementById('s' + i + 'status').textContent = 'Waiting...';
+    }
+  }
+
+  async function generate() {
+    const prompt = document.getElementById('prompt').value.trim();
+    if (!prompt) { alert('Please enter a prompt!'); return; }
+
+    const btn = document.getElementById('generateBtn');
+    btn.disabled = true;
+    btn.textContent = '⏳ Generating...';
+
+    document.getElementById('loading').style.display = 'block';
+    document.getElementById('outputSection').style.display = 'none';
+    document.getElementById('errorBox').style.display = 'none';
+    resetStages();
+
+    // Simulate stage progression visually
+    setStage(1, 'active');
+    setTimeout(() => { setStage(1, 'done'); setStage(2, 'active'); }, 5000);
+    setTimeout(() => { setStage(2, 'done'); setStage(3, 'active'); }, 15000);
+    setTimeout(() => { setStage(3, 'done'); setStage(4, 'active'); }, 25000);
+
+    try {
+      const response = await fetch('/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt })
+      });
+
+      const data = await response.json();
+
+      setStage(4, 'done');
+      document.getElementById('loading').style.display = 'none';
+
+      if (!data.success) {
+        document.getElementById('errorBox').style.display = 'block';
+        document.getElementById('errorBox').textContent = '❌ Error: ' + data.error;
+        for (let i = 1; i <= 4; i++) setStage(i, 'error');
+      } else {
+        document.getElementById('outputSection').style.display = 'block';
+
+        // Metrics
+        document.getElementById('latencyVal').textContent = data.latency;
+        document.getElementById('repairedVal').textContent = data.validation.repaired ? 'Yes' : 'No';
+        document.getElementById('errorsVal').textContent = data.validation.errors.length;
+        document.getElementById('warningsVal').textContent = data.validation.warnings.length;
+
+        // Tab outputs
+        document.getElementById('out-intent').textContent = JSON.stringify(data.pipeline.intent, null, 2);
+        document.getElementById('out-design').textContent = JSON.stringify(data.pipeline.systemDesign, null, 2);
+        document.getElementById('out-database').textContent = JSON.stringify(data.pipeline.schema.database, null, 2);
+        document.getElementById('out-api').textContent = JSON.stringify(data.pipeline.schema.api, null, 2);
+        document.getElementById('out-ui').textContent = JSON.stringify(data.pipeline.schema.ui, null, 2);
+        document.getElementById('out-auth').textContent = JSON.stringify(data.pipeline.schema.auth, null, 2);
+        document.getElementById('out-full').textContent = JSON.stringify(data, null, 2);
+      }
+
+    } catch (err) {
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('errorBox').style.display = 'block';
+      document.getElementById('errorBox').textContent = '❌ Server error: ' + err.message;
+    }
+
+    btn.disabled = false;
+    btn.textContent = '⚡ Generate App Schema';
+  }
+</script>
+
+</body>
+</html>
